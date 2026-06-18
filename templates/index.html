@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudyMind — AI Study Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;1,300&family=Crimson+Pro:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-icon">🧠</div>
+      <h1>StudyMind</h1>
+      <span>AI-Powered Planner</span>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Main</div>
+      <button class="nav-btn active" onclick="showPage('dashboard', this)">
+        <span class="icon">📊</span> Dashboard
+      </button>
+      <button class="nav-btn" onclick="showPage('ai-planner', this)">
+        <span class="icon">✨</span> AI Planner
+      </button>
+      <button class="nav-btn" onclick="showPage('schedule', this)">
+        <span class="icon">📅</span> Schedule
+      </button>
+      <button class="nav-btn" onclick="showPage('subjects', this)">
+        <span class="icon">📚</span> Subjects
+      </button>
+    </div>
+
+    <div class="nav-section" style="margin-top:8px;">
+      <div class="nav-label">Tools</div>
+      <button class="nav-btn" onclick="showPage('ai-chat', this)">
+        <span class="icon">💬</span> AI Tutor Chat
+      </button>
+      <button class="nav-btn" onclick="showPage('notes', this)">
+        <span class="icon">📝</span> Smart Notes
+      </button>
+      <button class="nav-btn" onclick="showPage('progress', this)">
+        <span class="icon">📈</span> Progress
+      </button>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="streak-card">
+        <div class="label">Study Streak</div>
+        <div class="number">7</div>
+        <div class="sub">days in a row 🔥</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h2 id="page-title">Dashboard</h2>
+        <p id="page-sub">Welcome back! Loading your tasks...</p>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <button class="btn btn-ghost" onclick="openModal('add-task')">+ Add Task</button>
+        <button class="btn btn-primary" onclick="showPage('ai-planner', document.querySelectorAll('.nav-btn')[1])">✨ Generate Plan</button>
+      </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon">⏱</div>
+          <div class="stat-value">4.5h</div>
+          <div class="stat-label">Studied Today</div>
+          <div class="stat-change">↑ 12% vs yesterday</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">✅</div>
+          <div class="stat-value" id="stat-tasks">—</div>
+          <div class="stat-label">Tasks Complete</div>
+          <div class="stat-change" id="stat-tasks-sub" style="color:var(--yellow);">loading...</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">📖</div>
+          <div class="stat-value" id="stat-subjects">—</div>
+          <div class="stat-label">Active Subjects</div>
+          <div class="stat-change">tracked subjects</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🎯</div>
+          <div class="stat-value">84%</div>
+          <div class="stat-label">Avg. Quiz Score</div>
+          <div class="stat-change">↑ 3% this week</div>
+        </div>
+      </div>
+
+      <div class="dashboard-grid">
+        <div class="section-card">
+          <h3>📋 Today's Tasks</h3>
+          <div id="today-tasks-list"><div class="loading-dots"><span></span><span></span><span></span></div></div>
+        </div>
+        <div class="section-card">
+          <h3>🤖 AI Study Insight</h3>
+          <div id="ai-insight" style="font-family:'Crimson Pro',serif;font-size:0.95rem;line-height:1.7;color:var(--muted);">
+            Click below to get a personalized AI insight...
+          </div>
+          <br>
+          <button class="btn btn-ghost" style="width:100%;margin-top:8px;" onclick="getQuickInsight()">✨ Get Insight</button>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <h3 style="margin-bottom:16px;">⏳ Upcoming Deadlines</h3>
+        <div id="deadlines-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </div>
+
+    <!-- AI PLANNER -->
+    <div class="page" id="page-ai-planner">
+      <div class="ai-input-card">
+        <h3>🧠 AI Study Plan Generator</h3>
+        <p>Tell the AI about your goals, subjects, and available time — it'll craft a personalized plan.</p>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Your Name</label>
+            <input type="text" id="plan-name" placeholder="e.g. Aarav" />
+          </div>
+          <div class="form-group">
+            <label>Goal / Exam</label>
+            <input type="text" id="plan-goal" placeholder="e.g. JEE Advanced, UPSC, Finals" />
+          </div>
+          <div class="form-group">
+            <label>Days Until Exam</label>
+            <input type="number" id="plan-days" placeholder="e.g. 30" min="1" />
+          </div>
+          <div class="form-group">
+            <label>Daily Study Hours</label>
+            <input type="number" id="plan-hours" placeholder="e.g. 6" min="1" max="16" />
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:14px;">
+          <label>Subjects (comma-separated)</label>
+          <input type="text" id="plan-subjects" placeholder="e.g. Physics, Chemistry, Mathematics" />
+        </div>
+        <div class="form-group" style="margin-bottom:14px;">
+          <label>Weak Areas / Additional Context</label>
+          <textarea id="plan-context" placeholder="e.g. Weak in Organic Chemistry. Strong in Mechanics. Prefer morning sessions."></textarea>
+        </div>
+        <button class="btn btn-primary" onclick="generateStudyPlan()" style="width:100%;">✨ Generate My Study Plan</button>
+      </div>
+
+      <div class="ai-response" id="plan-response">
+        <div class="ai-response-header">
+          <div class="ai-avatar">🤖</div>
+          <div>
+            <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:0.9rem;">AI Study Plan</div>
+            <div style="font-size:0.68rem;color:var(--muted);">Generated just for you</div>
+          </div>
+        </div>
+        <div class="ai-response-text" id="plan-text"></div>
+        <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);display:flex;gap:10px;">
+          <button class="btn btn-success" onclick="savePlan()">💾 Save to Notes</button>
+          <button class="btn btn-ghost" onclick="generateStudyPlan()">🔄 Regenerate</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCHEDULE -->
+    <div class="page" id="page-schedule">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+        <div>
+          <h3 style="font-family:'Syne',sans-serif;font-weight:700;">Weekly Schedule</h3>
+          <p style="font-size:0.72rem;color:var(--muted);margin-top:4px;">Your study sessions for the week</p>
+        </div>
+        <button class="btn btn-ghost" onclick="openModal('add-event')">+ Add Session</button>
+      </div>
+      <div class="week-grid" id="week-grid"></div>
+    </div>
+
+    <!-- SUBJECTS -->
+    <div class="page" id="page-subjects">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+        <h3 style="font-family:'Syne',sans-serif;font-weight:700;">Your Subjects</h3>
+        <button class="btn btn-primary" onclick="openModal('add-subject')">+ Add Subject</button>
+      </div>
+      <div class="subjects-grid" id="subjects-grid"></div>
+    </div>
+
+    <!-- AI CHAT -->
+    <div class="page" id="page-ai-chat">
+      <div class="chat-container">
+        <div class="chat-messages" id="chat-messages">
+          <div class="chat-msg">
+            <div class="chat-avatar ai-avatar-chat">🤖</div>
+            <div class="chat-bubble">
+              Hi! I'm your AI study tutor. Ask me anything — explain concepts, quiz you, help with problems, or suggest strategies. What are you working on today?
+            </div>
+          </div>
+        </div>
+        <div class="chat-input-bar">
+          <input type="text" id="chat-input" placeholder="Ask anything about your studies..." onkeydown="if(event.key==='Enter') sendChat()" />
+          <button class="btn btn-primary" onclick="sendChat()">Send →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- NOTES -->
+    <div class="page" id="page-notes">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+        <h3 style="font-family:'Syne',sans-serif;font-weight:700;">Smart Notes</h3>
+        <button class="btn btn-primary" onclick="newNote()">+ New Note</button>
+      </div>
+      <div class="notes-layout">
+        <div class="notes-list" id="notes-list"></div>
+        <div class="note-editor">
+          <input class="note-title-input" id="note-title" placeholder="Note title..." />
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <select id="note-subject" style="background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:4px 10px;color:var(--text);font-family:'DM Mono',monospace;font-size:0.72rem;outline:none;">
+              <option value="">— Subject —</option>
+            </select>
+            <button class="btn btn-ghost" style="padding:4px 12px;font-size:0.72rem;" onclick="aiSummarizeNote()">✨ AI Summarize</button>
+            <button class="btn btn-success" style="padding:4px 12px;font-size:0.72rem;" onclick="saveNote()">Save</button>
+            <button class="btn btn-danger" style="padding:4px 12px;font-size:0.72rem;" onclick="deleteCurrentNote()">Delete</button>
+          </div>
+          <textarea class="note-body-input" id="note-body" placeholder="Start writing your notes here...&#10;&#10;Use ✨ AI Summarize to get key takeaways."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROGRESS -->
+    <div class="page" id="page-progress">
+      <h3 style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:20px;">Your Progress</h3>
+      <div class="dashboard-grid">
+        <div class="section-card">
+          <h3>📊 Subject Completion</h3>
+          <div id="progress-subjects" style="display:flex;flex-direction:column;gap:16px;margin-top:8px;"></div>
+        </div>
+        <div class="section-card">
+          <h3>🏆 Achievements</h3>
+          <div id="achievements" style="display:flex;flex-direction:column;gap:10px;margin-top:8px;"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModal()">
+  <!-- Add Task -->
+  <div class="modal" id="modal-add-task" onclick="event.stopPropagation()">
+    <h3>➕ Add Task</h3>
+    <p>Create a new study task for your planner.</p>
+    <div class="form-group" style="margin-bottom:12px;">
+      <label>Task Name</label>
+      <input type="text" id="new-task-name" placeholder="e.g. Complete Chapter 5 exercises" />
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Subject</label>
+        <select id="new-task-subject"><option value="">— Select —</option></select>
+      </div>
+      <div class="form-group">
+        <label>Due Date</label>
+        <input type="date" id="new-task-date" />
+      </div>
+      <div class="form-group">
+        <label>Priority</label>
+        <select id="new-task-priority">
+          <option value="high">🔴 High</option>
+          <option value="medium" selected>🟡 Medium</option>
+          <option value="low">🟢 Low</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Duration (mins)</label>
+        <input type="number" id="new-task-duration" placeholder="60" min="5" />
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="addTask()">Add Task</button>
+    </div>
+  </div>
+
+  <!-- Add Subject -->
+  <div class="modal" id="modal-add-subject" onclick="event.stopPropagation()" style="display:none;">
+    <h3>📚 Add Subject</h3>
+    <p>Add a new subject to track your progress.</p>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Subject Name</label>
+        <input type="text" id="new-sub-name" placeholder="e.g. Physics" />
+      </div>
+      <div class="form-group">
+        <label>Icon / Emoji</label>
+        <input type="text" id="new-sub-icon" placeholder="⚛️" maxlength="2" />
+      </div>
+      <div class="form-group">
+        <label>Target Hours / Week</label>
+        <input type="number" id="new-sub-hours" placeholder="10" min="1" />
+      </div>
+      <div class="form-group">
+        <label>Color Theme</label>
+        <select id="new-sub-color">
+          <option value="accent">Purple</option>
+          <option value="accent2">Pink</option>
+          <option value="accent3">Green</option>
+          <option value="yellow">Yellow</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="addSubject()">Add Subject</button>
+    </div>
+  </div>
+
+  <!-- Add Event -->
+  <div class="modal" id="modal-add-event" onclick="event.stopPropagation()" style="display:none;">
+    <h3>📅 Add Study Session</h3>
+    <p>Schedule a focused study block on your weekly calendar.</p>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Subject</label>
+        <select id="new-event-subject"><option value="">— Select —</option></select>
+      </div>
+      <div class="form-group">
+        <label>Day</label>
+        <select id="new-event-day">
+          <option>Mon</option><option>Tue</option><option>Wed</option>
+          <option>Thu</option><option>Fri</option><option>Sat</option><option>Sun</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Start Time</label>
+        <select id="new-event-time"></select>
+      </div>
+      <div class="form-group">
+        <label>Duration (hours)</label>
+        <input type="number" id="new-event-duration" value="1" min="1" max="4" />
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="addEvent()">Add Session</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
